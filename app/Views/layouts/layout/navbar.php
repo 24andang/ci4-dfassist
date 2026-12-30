@@ -25,7 +25,7 @@ $showInfoSisaCuti = ($level >= 2);
 $showInfoPaket = in_array($ip_address, $allowed_ips);
 $showInfoMenu = ($showInfoKehadiran || $showInfoSisaCuti || $showInfoPaket);
 
-$showAdmin = in_array($inisial, ['RAA', 'ABO', 'DKA']);
+$showAdmin = in_array($inisial, ['ZAS', 'ABO', 'DKA']);
 ?>
 
 <style>
@@ -735,7 +735,7 @@ $showAdmin = in_array($inisial, ['RAA', 'ABO', 'DKA']);
                 </li>
             <?php endif; ?>
 
-            <?php if (in_array($inisial, ['IAI', 'AWK', 'DKA', 'ODP', 'OAL', 'ABO', 'RAA'])): ?>
+            <?php if (in_array($inisial, ['IAI', 'AWK', 'DKA', 'ODP', 'OAL', 'ABO', 'ZAS'])): ?>
                 <li>
                     <a href="/by-pass" class="sidebar-link" title="By Pass">
                         <span class="sidebar-label">
