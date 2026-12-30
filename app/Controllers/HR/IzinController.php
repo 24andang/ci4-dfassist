@@ -80,8 +80,7 @@ class IzinController extends BaseController
             'telp' => $this->request->getPost('telp'),
             'alamat' => $this->request->getPost('alamat'),
             'approval1' => in_array(session()->get('inisial'), ['HKO', 'TNR', 'FHP']) ? 1 : 0,
-            'approval2' => in_array(session()->get('inisial'), ['HKO', 'TNR', 'FHP']) ? 1 : 0,
-            'ip_com' => $this->request->getIPAddress()
+            'approval2' => in_array(session()->get('inisial'), ['HKO', 'TNR', 'FHP']) ? 1 : 0
         ];
         $id = session()->get('id');
         $izinModel->insert($data);
@@ -96,191 +95,21 @@ class IzinController extends BaseController
 
     public function approval()
     {
-        // Inisialisasi model
         $izinModel = new IzinModel();
+        $departemen = session()->get('departemen');
+        $level = session()->get('level') - 1;
 
-        // Ambil data session
-        $session = session();
-        $departemen = $session->get('departemen');
-        $level = $session->get('level') - 1;
-
-        // Pagination settings
-        $perPage = 10; // Jumlah data per halaman
-        $currentPage = $this->request->getVar('page') ?? 1;
-        $sort  = $this->request->getGet('sort') ?? 'approval1';
-        $order = $this->request->getGet('order') ?? 'ASC';
-
-        // Query data berdasarkan kondisi
-        if ($departemen == 'HR & GA' && in_array(session()->get('inisial'), ['IAI', 'AWK', 'DKA', 'ODP', 'AHM'])) {
-            // Ambil input filter departemen
-            $filterDepartemen = $this->request->getVar('filter_departemen');
-            // Tampilkan semua data dengan filter departemen (jika ada)
-            $query = $izinModel->groupStart()
-                ->where('approval1 !=', 1)->orWhere('approval2 !=', 1)
-                ->groupEnd()
-                ->notGroupStart()
-                ->where('approval1', 9)->where('approval2', 0)
-                ->groupEnd()
-                ->notGroupStart()
-                ->where('approval1', 1)->where('approval2', 9)
-                ->groupEnd();
-
-            // Tambahkan filter departemen jika dipilih
-            if (!empty($filterDepartemen)) {
-                $query = $query->where('departemen', $filterDepartemen);
-            }
-            // Pagination dan urutkan data
-            if ($sort == 'approval2') {
-
-                $data = $query
-                    ->orderBy("
-            CASE
-                WHEN alasan_izin <> 'cuti'
-                     AND approval1 = '1'
-                     AND approval2 = '0'
-                THEN 1
-
-                WHEN approval1 = '0'
-                     AND approval2 = '0'
-                THEN 2
-
-                WHEN alasan_izin = 'cuti'
-                THEN 3
-
-                ELSE 4
-            END
-        ", '', false)
-                    ->orderBy('izin_awal', 'ASC')
-                    ->paginate($perPage, 'default', $currentPage);
-            } else {
-
-                $data = $query
-                    ->orderBy($sort, $order)
-                    ->paginate($perPage, 'default', $currentPage);
-            }
-        } elseif ($departemen === "Directorate") {
-            $session = session();
-            $levelMaster = $session->get('level_master');
-
-            if ($levelMaster == 1) {
-                // Jika level_master = 1, hanya ambil data departemen PPIC saja
-                $data = $izinModel
-                    ->where('approval1 !=', 1)
-                    ->orWhere('approval2 !=', 1)
-                    ->groupEnd()
-                    ->notGroupStart()
-                    ->where('approval1', 9)
-                    ->where('approval2', 0)
-                    ->groupEnd()
-                    ->notGroupStart()
-                    ->where('approval1', 1)
-                    ->where('approval2', 9)
-                    ->groupEnd()
-                    ->orderBy($sort, $order)
-                    ->paginate($perPage, 'default', $currentPage);
-            } else {
-                // Logika default yang sudah kamu buat sebelumnya
-                $data = $izinModel
-                    ->groupStart()
-                    ->where('level', $level)
-                    ->groupEnd()
-                    ->groupStart()
-                    ->where('approval1 !=', 1)
-                    ->orWhere('approval2 !=', 1)
-                    ->groupEnd()
-                    ->notGroupStart()
-                    ->where('approval1', 9)
-                    ->where('approval2', 0)
-                    ->groupEnd()
-                    ->notGroupStart()
-                    ->where('approval1', 1)
-                    ->where('approval2', 9)
-                    ->groupEnd()
-                    ->orderBy($sort, $order)
-                    ->paginate($perPage, 'default', $currentPage);
-            }
+        if ($departemen == 'HR & GA' && in_array(session()->get('inisial'), ['IAI', 'AWK', 'DKA', 'ODP', 'OAL'])) {
+            // Jika departemen adalah HR, ambil semua data
+            $data['surat_izin'] = $izinModel->orderBy('approval1', 'desc')->orderBy('alasan_izin', 'desc')->findAll();
+        } elseif ($departemen === 'Directorate') {
+            $data['surat_izin'] = $izinModel->where('level', $level)->orderBy('approval1', 'asc')->orderBy('alasan_izin', 'desc')->findAll();
         } else {
-            // Tampilkan data sesuai departemen yang login dengan pagination, kecuali yang sudah di-approve oleh keduanya
-            $data = $izinModel->where('departemen', $departemen)->groupStart()
-                ->where('approval1 !=', 1)->orWhere('approval2 !=', 1)
-                ->groupEnd()
-                ->notGroupStart()
-                ->where('approval1', 9)->where('approval2', 0)
-                ->groupEnd()
-                ->notGroupStart()
-                ->where('approval1', 1)->where('approval2', 9)
-                ->groupEnd()
-                ->orderBy($sort, $order)
-                ->paginate($perPage, 'default', $currentPage);
+            // Jika departemen bukan HR, ambil data sesuai dengan departemen pengguna
+            $data['surat_izin'] = $izinModel->where('departemen', $departemen)->orderBy('approval1', 'asc')->orderBy('alasan_izin', 'desc')->findAll();
         }
 
-        // Kirim data ke view atau sebagai response
-        $filterDepartemen = $this->request->getGet('filter_departemen');
-
-        return view('/hr/izin_approval', [
-            'surat_izin' => $data,
-            'pager' => $izinModel->pager,
-            'sort' => $sort,
-            'order' => $order,
-            'filterDepartemen' => $filterDepartemen,
-        ]);
-    }
-
-    // public function approval()
-    // {
-    //     $izinModel = new IzinModel();
-    //     $departemen = session()->get('departemen');
-    //     $level = session()->get('level') - 1;
-
-    //     if ($departemen == 'HR & GA' && in_array(session()->get('inisial'), ['IAI', 'AWK', 'DKA', 'ODP', 'OAL'])) {
-    //         // Jika departemen adalah HR, ambil semua data
-    //         $data['surat_izin'] = $izinModel->orderBy('approval1', 'desc')->orderBy('alasan_izin', 'desc')->findAll();
-    //     } elseif ($departemen === 'Directorate') {
-    //         $data['surat_izin'] = $izinModel->where('level', $level)->orderBy('approval1', 'asc')->orderBy('alasan_izin', 'desc')->findAll();
-    //     } else {
-    //         // Jika departemen bukan HR, ambil data sesuai dengan departemen pengguna
-    //         $data['surat_izin'] = $izinModel->where('departemen', $departemen)->orderBy('approval1', 'asc')->orderBy('alasan_izin', 'desc')->findAll();
-    //     }
-
-    //     return view('/hr/izin_approval', $data);
-    // }
-
-    public function by_pass()
-    {
-        $izinModel = new IzinModel();
-        $deptModel = new DepartemenModel();
-        $deptFilter = $this->request->getPost('departement');
-
-        $izinData = [];
-        if ($deptFilter) {
-            $izinData = $izinModel
-                ->where('departemen', $deptFilter)
-                ->where('approval1 !=', 9)
-                ->orderBy('tanggal_dibuat', 'DESC')
-                ->groupStart()
-                ->where('approval1', 0)
-                ->orWhere('approval2', 0)
-                ->groupEnd()
-                ->paginate(10);
-        } else {
-            $izinData = $izinModel
-                ->where('approval1 !=', 9)
-                ->orderBy('tanggal_dibuat', 'DESC')
-                ->groupStart()
-                ->where('approval1', 0)
-                ->orWhere('approval2', 0)
-                ->groupEnd()
-                ->paginate(10);
-        }
-
-        $data =
-            [
-                'izin' => $izinData,
-                'departement' => $deptModel->findAll(),
-                'pager' => $izinModel->pager,
-            ];
-
-        return view('/hr/by_pass', $data);
+        return view('/hr/izin_approval', $data);
     }
 
     public function history($inisial)
@@ -289,7 +118,7 @@ class IzinController extends BaseController
 
         // Query untuk menampilkan data dengan filter nik dan alasan_izin = cuti
         $data['surat_izin'] = $izinModel->where('inisial', $inisial)
-            ->whereNotIn('alasan_izin', ['cuti', 'cuti spesial'])
+            ->where('alasan_izin !=', 'cuti')
             ->findAll();
 
         return view('hr/izin_history', $data);
@@ -311,22 +140,13 @@ class IzinController extends BaseController
         $izinModel = new IzinModel();
         $sisaCutiModel = new SisaCutiModel();
         $approval1 = $this->request->getPost('approval1');
-        $approval3 = $this->request->getPost('approval3');
         $alasan = $this->request->getPost('alasan_izin');
         $atasan = $this->request->getPost('atasan');
 
         $izinByID = $izinModel->find($id);
 
-        if ($approval3) {
-            $data = [
-                'approval1' => 1,
-                'approval2' => 1,
-                'atasan' => $atasan
-            ];
-
-            $izinModel->update($id, $data);
-        } elseif ($approval1 == 0) {
-            return redirect()->back()->with('radio_zero', 'Pilih approve atau reject terlebih dulu.');
+        if ($approval1 == 0) {
+            return redirect()->to('/approval')->with('radio_zero', 'Pilih approve atau reject terlebih dulu.');
         } elseif ($alasan == 'cuti' && $atasan == 'HKO') {
             if ($approval1 == 1) {
 
@@ -386,24 +206,21 @@ class IzinController extends BaseController
             $izinModel->update($id, $data);
         }
 
-        return redirect()->back();
+        return redirect()->to('/approval');
     }
 
     public function approval_hr($id)
     {
-        $session = session();
-
         $izinModel = new IzinModel();
         $sisaCutiModel = new SisaCutiModel();
         $approval2 = $this->request->getPost('approval2');
         $alasan = $this->request->getPost('alasan_izin');
-        $atasan2 = $session->get('inisial');
 
         $izinByID = $izinModel->find($id);
 
 
         if ($approval2 == 0) {
-            return redirect()->back()->with('radio_zero', 'Pilih approve atau reject terlebih dulu.');
+            return redirect()->to('/approval')->with('radio_zero', 'Pilih approve atau reject terlebih dulu.');
         } elseif ($alasan == 'cuti') {
 
             if ($approval2 == 9) {
@@ -420,21 +237,19 @@ class IzinController extends BaseController
             }
 
             $data = [
-                'approval2' => $approval2,
-                'atasan_2' => $atasan2
+                'approval2' => $approval2
             ];
 
             $izinModel->update($id, $data);
         } else {
             $data = [
-                'approval2' => $approval2,
-                'atasan_2' => $atasan2
+                'approval2' => $approval2
             ];
 
             $izinModel->update($id, $data);
         }
 
-        return redirect()->back();
+        return redirect()->to('/approval');
     }
 
     public function update($id_izin)
@@ -505,81 +320,5 @@ class IzinController extends BaseController
 
         // Kirim data ke view
         return view('rekap_hari_ini', $data);
-    }
-
-    public function approval_bulk_all()
-    {
-        $izinModel     = new IzinModel();
-        $sisaCutiModel = new SisaCutiModel();
-
-        $approval = $this->request->getPost('status');
-
-        // ambil inisial approver
-        $atasan1 = $this->request->getPost('atasan');   // approval_satu
-        $atasan2 = $this->request->getPost('atasan2');  // approval_hr
-
-        $idsAtasan = $this->request->getPost('izin_satu_ids') ?? [];
-        $idsHR     = $this->request->getPost('izin_hr_ids') ?? [];
-
-        if (!$approval || (empty($idsAtasan) && empty($idsHR))) {
-            return redirect()->back()
-                ->with('radio_zero', 'Pilih data dan status approval.');
-        }
-
-        // =====================
-        // APPROVAL ATASAN
-        // =====================
-        foreach ($idsAtasan as $id) {
-            $izin = $izinModel->find($id);
-
-            // rollback cuti jika reject
-            if ($izin['alasan_izin'] === 'cuti' && $approval == 9) {
-                $tbSisa = $sisaCutiModel
-                    ->where('nik', $izin['nik'])
-                    ->where('periode', $izin['periode_cuti'])
-                    ->first();
-
-                if ($tbSisa) {
-                    $sisaCutiModel->update(
-                        $tbSisa['id_sisa_cuti'],
-                        ['sisa_cuti' => $tbSisa['sisa_cuti'] + $izin['total_cuti']]
-                    );
-                }
-            }
-
-            $izinModel->update($id, [
-                'approval1' => $approval,
-                'atasan'    => $atasan1
-            ]);
-        }
-
-        // =====================
-        // APPROVAL HR / KADEP
-        // =====================
-        foreach ($idsHR as $id) {
-            $izin = $izinModel->find($id);
-
-            if ($izin['alasan_izin'] === 'cuti' && $approval == 9) {
-                $tbSisa = $sisaCutiModel
-                    ->where('nik', $izin['nik'])
-                    ->where('periode', $izin['periode_cuti'])
-                    ->first();
-
-                if ($tbSisa) {
-                    $sisaCutiModel->update(
-                        $tbSisa['id_sisa_cuti'],
-                        ['sisa_cuti' => $tbSisa['sisa_cuti'] + $izin['total_cuti']]
-                    );
-                }
-            }
-
-            $izinModel->update($id, [
-                'approval2' => $approval,
-                'atasan_2'   => $atasan2
-            ]);
-        }
-
-        return redirect()->back()
-            ->with('success', 'Semua approval berhasil disimpan.');
     }
 }

@@ -11,7 +11,7 @@ class IzinModel extends Model
     protected $table      = 'surat_izin';
     protected $primaryKey = 'id_izin';
 
-    protected $allowedFields = ['nik', 'inisial', 'nama', 'tanggal_dibuat', 'departemen', 'sisa_cuti', 'periode_cuti', 'total_cuti', 'level', 'alasan_izin', 'sub_alasan', 'izin_awal', 'izin_akhir', 'izin_awal2', 'izin_akhir2', 'tgl_masuk_kerja', 'keterangan', 'kendaraan', 'pengemudi', 'approval1', 'approval2', 'atasan', 'atasan_2', 'telp', 'alamat', 'ip_com'];
+    protected $allowedFields = ['nik', 'inisial', 'nama', 'tanggal_dibuat', 'departemen', 'sisa_cuti', 'periode_cuti', 'total_cuti', 'level', 'alasan_izin', 'sub_alasan', 'izin_awal', 'izin_akhir', 'izin_awal2', 'izin_akhir2', 'tgl_masuk_kerja', 'keterangan', 'kendaraan', 'pengemudi', 'approval1', 'approval2', 'atasan', 'telp', 'alamat'];
 
     public function filterApproval()
     {
@@ -36,24 +36,20 @@ class IzinModel extends Model
                                 WHEN izin_akhir IS NULL THEN 1
                                 ELSE
                                     LEAST(
-                                        (DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1),
+                                        (DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1) - 
+                                        (
+                                            FLOOR((DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1) / 7) * 2 + 
+                                            (CASE WHEN WEEKDAY(LEAST(:end_date:, izin_akhir)) = 6 THEN 1 ELSE 0 END) + 
+                                            (CASE WHEN WEEKDAY(GREATEST(:start_date:, izin_awal)) = 0 THEN 1 ELSE 0 END)
+                                        ),
                                         DATEDIFF(:end_date:, GREATEST(:start_date:, izin_awal)) + 1
                                     ) 
-                                - (
-                                       SELECT IFNULL(COUNT(*), 0)
-                                       FROM cuti_bersama
-                                       WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
-                                    )
-                                + ( 
-                                    CASE 
-                                        WHEN departemen = 'HR & GA' THEN 
-                                        (
-                                            SELECT IFNULL(COUNT(*), 0)
-                                            FROM cuti_bersama
-                                            WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
-                                        )
-                                        ELSE 0
-                                    END
+                                - IFNULL(
+                                    (
+                                        SELECT COUNT(*) 
+                                        FROM cuti_bersama 
+                                        WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
+                                    ), 0
                                 )
                             END
                         ELSE 0
@@ -72,24 +68,20 @@ class IzinModel extends Model
                                 WHEN izin_akhir IS NULL THEN 1
                                 ELSE
                                     LEAST(
-                                        (DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1),
+                                        (DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1) - 
+                                        (
+                                            FLOOR((DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1) / 7) * 2 + 
+                                            (CASE WHEN WEEKDAY(LEAST(:end_date:, izin_akhir)) = 6 THEN 1 ELSE 0 END) + 
+                                            (CASE WHEN WEEKDAY(GREATEST(:start_date:, izin_awal)) = 0 THEN 1 ELSE 0 END)
+                                        ),
                                         DATEDIFF(:end_date:, GREATEST(:start_date:, izin_awal)) + 1
                                     ) 
-                                - (
-                                       SELECT IFNULL(COUNT(*), 0)
-                                       FROM cuti_bersama
-                                       WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
-                                    )
-                                + ( 
-                                    CASE 
-                                        WHEN departemen = 'HR & GA' THEN 
-                                        (
-                                            SELECT IFNULL(COUNT(*), 0)
-                                            FROM cuti_bersama
-                                            WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
-                                        )
-                                        ELSE 0
-                                    END
+                                - IFNULL(
+                                    (
+                                        SELECT COUNT(*) 
+                                        FROM cuti_bersama 
+                                        WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
+                                    ), 0
                                 )
                             END
                         ELSE 0
@@ -108,24 +100,20 @@ class IzinModel extends Model
                                 WHEN izin_akhir IS NULL THEN 1
                                 ELSE
                                     LEAST(
-                                        (DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1),
+                                        (DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1) - 
+                                        (
+                                            FLOOR((DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1) / 7) * 2 + 
+                                            (CASE WHEN WEEKDAY(LEAST(:end_date:, izin_akhir)) = 6 THEN 1 ELSE 0 END) + 
+                                            (CASE WHEN WEEKDAY(GREATEST(:start_date:, izin_awal)) = 0 THEN 1 ELSE 0 END)
+                                        ),
                                         DATEDIFF(:end_date:, GREATEST(:start_date:, izin_awal)) + 1
                                     ) 
-                                - (
-                                       SELECT IFNULL(COUNT(*), 0)
-                                       FROM cuti_bersama
-                                       WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
-                                    )
-                                + ( 
-                                    CASE 
-                                        WHEN departemen = 'HR & GA' THEN 
-                                        (
-                                            SELECT IFNULL(COUNT(*), 0)
-                                            FROM cuti_bersama
-                                            WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
-                                        )
-                                        ELSE 0
-                                    END
+                                - IFNULL(
+                                    (
+                                        SELECT COUNT(*) 
+                                        FROM cuti_bersama 
+                                        WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
+                                    ), 0
                                 )
                             END
                         ELSE 0
@@ -147,27 +135,29 @@ class IzinModel extends Model
                     CASE 
                         WHEN (izin_awal <= :end_date: AND (izin_akhir >= :start_date: OR izin_akhir IS NULL)) THEN
                             CASE
-                               WHEN izin_akhir IS NULL THEN 1
+                                WHEN izin_akhir IS NULL THEN 
+                                    (DATEDIFF(:end_date:, :start_date:) + 1) - 
+                                    (
+                                        FLOOR((DATEDIFF(:end_date:, :start_date:) + 1) / 7) * 2 + 
+                                        (CASE WHEN WEEKDAY(:end_date:) = 6 THEN 1 ELSE 0 END) + 
+                                        (CASE WHEN WEEKDAY(:start_date:) = 0 THEN 1 ELSE 0 END)
+                                    ) 
                                 ELSE
                                     LEAST(
-                                        (DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1),
+                                        (DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1) - 
+                                        (
+                                            FLOOR((DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1) / 7) * 2 + 
+                                            (CASE WHEN WEEKDAY(LEAST(:end_date:, izin_akhir)) = 6 THEN 1 ELSE 0 END) + 
+                                            (CASE WHEN WEEKDAY(GREATEST(:start_date:, izin_awal)) = 0 THEN 1 ELSE 0 END)
+                                        ),
                                         DATEDIFF(:end_date:, GREATEST(:start_date:, izin_awal)) + 1
                                     ) 
-                                - (
-                                       SELECT IFNULL(COUNT(*), 0)
-                                       FROM cuti_bersama
-                                       WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
-                                    )
-                                + ( 
-                                    CASE 
-                                        WHEN departemen = 'HR & GA' THEN 
-                                        (
-                                            SELECT IFNULL(COUNT(*), 0)
-                                            FROM cuti_bersama
-                                            WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
-                                        )
-                                        ELSE 0
-                                    END
+                                - IFNULL(
+                                    (
+                                        SELECT COUNT(*) 
+                                        FROM cuti_bersama 
+                                        WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
+                                    ), 0
                                 )
                             END
                         ELSE 0
@@ -180,6 +170,15 @@ class IzinModel extends Model
                                     (DATEDIFF(:end_date:, :start_date:) + 1) 
                                 ELSE
                                     (DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1)
+                                - IFNULL(
+                                        (
+                                        SELECT COUNT(*) 
+                                        FROM cuti_bersama 
+                                        WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) 
+                                            AND LEAST(:end_date:, izin_akhir)
+                                            AND keterangan = 'weekend'
+                                    ), 0
+                                )
                             END
                         ELSE 0
                     END
@@ -197,24 +196,20 @@ class IzinModel extends Model
                                 WHEN izin_akhir IS NULL THEN 1
                                 ELSE
                                     LEAST(
-                                        (DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1),
+                                        (DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1) - 
+                                        (
+                                            FLOOR((DATEDIFF(LEAST(:end_date:, izin_akhir), GREATEST(:start_date:, izin_awal)) + 1) / 7) * 2 + 
+                                            (CASE WHEN WEEKDAY(LEAST(:end_date:, izin_akhir)) = 6 THEN 1 ELSE 0 END) + 
+                                            (CASE WHEN WEEKDAY(GREATEST(:start_date:, izin_awal)) = 0 THEN 1 ELSE 0 END)
+                                        ),
                                         DATEDIFF(:end_date:, GREATEST(:start_date:, izin_awal)) + 1
                                     ) 
-                                - (
-                                       SELECT IFNULL(COUNT(*), 0)
-                                       FROM cuti_bersama
-                                       WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
-                                    )
-                                + ( 
-                                    CASE 
-                                        WHEN departemen = 'HR & GA' THEN 
-                                        (
-                                            SELECT IFNULL(COUNT(*), 0)
-                                            FROM cuti_bersama
-                                            WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
-                                        )
-                                        ELSE 0
-                                    END
+                                - IFNULL(
+                                    (
+                                        SELECT COUNT(*) 
+                                        FROM cuti_bersama 
+                                        WHERE tanggal BETWEEN GREATEST(:start_date:, izin_awal) AND LEAST(:end_date:, izin_akhir)
+                                    ), 0
                                 )
                             END
                         ELSE 0

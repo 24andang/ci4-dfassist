@@ -62,47 +62,27 @@ class InputController extends BaseController
 
     public function per_nik()
     {
+        // Ambil data yang dikirim melalui POST
         $nik = $this->request->getPost('nik');
-        $hak_cuti = $this->request->getPost('hak_cuti');
-        $periode = $this->request->getPost('periode');
+        $hak_cuti = $this->request->getPost('hak_cuti'); // Ambil hak cuti dari input
 
+        // Simpan ke database
         $sisaCutiModel = new SisaCutiModel();
-
-        // Masa berlaku cuti: akhir Juni tahun berikutnya
-        $berlaku_sampai = ($periode + 1) . '-06-30';
 
         $data = [
             'nik' => $nik,
             'nama' => $this->request->getPost('nama'),
-            'periode' => $periode,
+            'periode' => $this->request->getPost('periode'),
             'sisa_cuti' => $hak_cuti,
-            'berlaku_sampai' => $berlaku_sampai,
             'jabatan' => $this->request->getPost('jabatan'),
             'departemen' => $this->request->getPost('departemen'),
             'tgl_join' => $this->request->getPost('tgl_join')
         ];
 
-        // Cek apakah NIK + periode sudah ada
-        $existing = $sisaCutiModel
-            ->where('nik', $nik)
-            ->where('periode', $periode)
-            ->first();
-
-        if ($existing) {
-            // Jika sudah ada → update
-            $sisaCutiModel->update($existing['id_sisa_cuti'], $data);
-
-            return redirect()->to('/input_hak_cuti')
-                ->with('message', 'Data hak cuti berhasil diperbarui');
+        if ($sisaCutiModel->insert($data)) {
+            return redirect()->to('/input_hak_cuti')->with('message', 'Data berhasil disimpan');
         } else {
-            // Jika belum ada → insert baru
-            if ($sisaCutiModel->insert($data)) {
-                return redirect()->to('/input_hak_cuti')
-                    ->with('message', 'Data berhasil disimpan');
-            } else {
-                return redirect()->to('/input_hak_cuti')
-                    ->with('message', 'Gagal menyimpan data');
-            }
+            return redirect()->to('/input_hak_cuti')->with('message', 'Gagal menyimpan data');
         }
     }
 

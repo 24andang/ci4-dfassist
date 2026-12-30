@@ -10,7 +10,6 @@ class AuthController extends BaseController
     public function index()
     {
         return view('Login/login_page');
-        // return view('Login/login_page_maintenance');
     }
 
     public function login()
